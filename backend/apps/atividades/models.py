@@ -1,11 +1,20 @@
+
 from django.db import models
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ValidationError, PermissionDenied
 from django.utils import timezone
 
 from .enums import StatusAtividade, Prioridade
 
 
 class Atividade(models.Model):
+
+    CAMPOS_EDITAVEIS = (
+        "titulo",
+        "descricao",
+        "prazo",
+        "prioridade",
+        "criterio_aceitacao"
+    )
 
     projeto = models.ForeignKey(
         "projetos.Projeto",
@@ -32,6 +41,7 @@ class Atividade(models.Model):
         default=StatusAtividade.PENDENTE
     )
 
+    # A existência de pelo menos um responsável ativo deve ser garantida pelo AtividadeService.
     responsaveis = models.ManyToManyField(
         "projetos.MembroEquipe",
         related_name="atividades_responsavel"
@@ -48,24 +58,43 @@ class Atividade(models.Model):
         return self.is_atrasada()
 
     def is_responsavel(self, membro):
-        return (
-            membro.ativo
-            and membro.projeto_id == self.projeto_id
-            and self.responsaveis.filter(
-                pk=membro.pk,
-                ativo=True
-            ).exists()
-        )
+        if membro is None or membro.pk is None:
+            return False
 
-    def atribuir_responsavel(self, membro):
-        if not membro.ativo:
+        return self.responsaveis.filter(
+            pk=membro.pk,
+            ativo=True,
+            projeto_id=self.projeto_id
+        ).exists()
+
+    def validar_responsaveis(self):
+        if not self.responsaveis.filter(
+            ativo=True,
+            projeto_id=self.projeto_id
+        ).exists():
             raise ValidationError(
-                "O participante não está ativo no projeto."
+                "A atividade deve possuir pelo menos "
+                "um responsável ativo."
             )
 
-        if membro.projeto_id != self.projeto_id:
+    def atribuir_responsavel(self, membro):
+        from apps.projetos.models import MembroEquipe
+
+        if membro is None or membro.pk is None:
             raise ValidationError(
-                "O responsável deve pertencer ao mesmo projeto."
+                "O participante informado é inválido."
+            )
+
+        membro = MembroEquipe.objects.filter(
+            pk=membro.pk,
+            ativo=True,
+            projeto_id=self.projeto_id
+        ).first()
+
+        if membro is None:
+            raise ValidationError(
+                "O responsável deve ser um participante "
+                "ativo do mesmo projeto."
             )
 
         self.responsaveis.add(membro)
@@ -76,7 +105,17 @@ class Atividade(models.Model):
                 "O participante não é responsável pela atividade."
             )
 
-        if self.responsaveis.filter(ativo=True).count() <= 1:
+        possui_outro_responsavel = (
+            self.responsaveis
+            .filter(
+                ativo=True,
+                projeto_id=self.projeto_id
+            )
+            .exclude(pk=membro.pk)
+            .exists()
+        )
+
+        if not possui_outro_responsavel:
             raise ValidationError(
                 "A atividade deve possuir pelo menos "
                 "um responsável ativo."
@@ -84,46 +123,130 @@ class Atividade(models.Model):
 
         self.responsaveis.remove(membro)
 
-    def atualizar_status(self, novo_status, membro):
+    def _validar_responsavel(self, membro):
         if not self.is_responsavel(membro):
-            raise ValidationError(
-                "Somente os responsáveis podem atualizar "
-                "o status da atividade."
+            raise PermissionDenied(
+                "Somente os responsáveis podem realizar "
+                "esta operação."
             )
 
+    def _validar_coordenador(self, membro):
         if (
-            self.status != StatusAtividade.PENDENTE
-            or novo_status != StatusAtividade.EM_ANDAMENTO
+            membro is None
+            or not membro.ativo
+            or membro.projeto_id != self.projeto_id
+            or not membro.is_coordenador()
         ):
+            raise PermissionDenied(
+                "Somente coordenadores deste projeto "
+                "podem realizar esta operação."
+            )
+
+    def _transicionar_status(self, status_atual, novo_status):
+        if self.status != status_atual:
             raise ValidationError(
                 "Transição de status não permitida."
             )
 
         self.status = novo_status
 
-    def marcar_em_revisao(self):
+    def atualizar_status(self, novo_status, membro):
+        self._validar_responsavel(membro)
+
+        if novo_status != StatusAtividade.EM_ANDAMENTO:
+            raise ValidationError(
+                "O responsável não pode alterar "
+                "diretamente para este status."
+            )
+
+        self._transicionar_status(
+            StatusAtividade.PENDENTE,
+            StatusAtividade.EM_ANDAMENTO
+        )
+
+    def marcar_em_revisao(self, membro):
+        self._validar_responsavel(membro)
+
+        self._transicionar_status(
+            StatusAtividade.EM_ANDAMENTO,
+            StatusAtividade.EM_REVISAO
+        )
+
+    def concluir(self, coordenador):
+        self._validar_coordenador(coordenador)
+
+        self._transicionar_status(
+            StatusAtividade.EM_REVISAO,
+            StatusAtividade.CONCLUIDA
+        )
+
+    def solicitar_ajustes(self, coordenador):
+        self._validar_coordenador(coordenador)
+
+        self._transicionar_status(
+            StatusAtividade.EM_REVISAO,
+            StatusAtividade.EM_ANDAMENTO
+        )
+
+    def editar(self, **dados):
+        if set(dados) - set(self.CAMPOS_EDITAVEIS):
+            raise ValidationError(
+                "Foram informados campos não permitidos."
+            )
+
+        for campo, valor in dados.items():
+            setattr(self, campo, valor)
+
+        self.full_clean()
+
+    def submeter_entrega(self, descricao, itens, membro):
+        from apps.entregas.models import Entrega
+
+        self._validar_responsavel(membro)
+
         if self.status != StatusAtividade.EM_ANDAMENTO:
             raise ValidationError(
                 "A atividade deve estar em andamento."
             )
 
-        self.status = StatusAtividade.EM_REVISAO
-
-    def concluir(self):
-        if self.status != StatusAtividade.EM_REVISAO:
+        if not descricao or not descricao.strip():
             raise ValidationError(
-                "A atividade deve estar em revisão."
+                "A descrição da entrega é obrigatória."
             )
 
-        self.status = StatusAtividade.CONCLUIDA
+        itens = list(itens or [])
 
-    def solicitar_ajustes(self):
-        if self.status != StatusAtividade.EM_REVISAO:
+        if not itens:
             raise ValidationError(
-                "A atividade deve estar em revisão."
+                "A entrega deve possuir pelo menos "
+                "um arquivo ou link."
             )
 
-        self.status = StatusAtividade.EM_ANDAMENTO
+        entrega = Entrega(
+            atividade=self,
+            enviada_por=membro,
+            descricao=descricao.strip()
+        )
+
+        entrega.full_clean()
+        entrega.save()
+
+        for item in itens:
+            if item.pk is not None:
+                raise ValidationError(
+                    "O item já foi cadastrado."
+                )
+
+            entrega.adicionar_item(item)
+
+        if not entrega.validar():
+            raise ValidationError(
+                "A entrega possui informações inválidas."
+            )
+
+        self.marcar_em_revisao(membro)
+
+        return entrega
 
     def __str__(self):
         return self.titulo
