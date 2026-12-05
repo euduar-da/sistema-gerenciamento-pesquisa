@@ -1,5 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import RegexValidator
 from django.db.models.functions import Lower
 
 from .managers import UsuarioManager
@@ -15,9 +16,18 @@ class Usuario(AbstractUser):
 
     email = models.EmailField(unique=True)
 
+    # RN10: CPF obrigatório e único por usuário.
+    # Armazenado apenas com os 11 dígitos, para que o mesmo CPF
+    # não seja aceito duas vezes em formatos diferentes.
     cpf = models.CharField(
-        max_length=14,
-        blank=True
+        max_length=11,
+        unique=True,
+        validators=[
+            RegexValidator(
+                r"^\d{11}$",
+                "Informe o CPF com 11 dígitos, apenas números."
+            )
+        ]
     )
 
     titulacao = models.CharField(
@@ -34,7 +44,7 @@ class Usuario(AbstractUser):
 
     USERNAME_FIELD = "email"
 
-    REQUIRED_FIELDS = ["nome", "link_lattes"]
+    REQUIRED_FIELDS = ["nome", "cpf", "link_lattes"]
 
     objects = UsuarioManager()
 

@@ -137,16 +137,19 @@ class MembroEquipe(models.Model):
 
         super().save(*args, **kwargs)
 
-    def delete(self, *args, **kwargs):
-        # RN03: impede excluir o último coordenador.
-        # (Excluir o projeto inteiro continua permitido.)
-        if self._eh_ultimo_coordenador():
-            raise ValidationError(
-                "Não é possível remover o último coordenador "
-                "do projeto."
-            )
+    def inativar(self):
+        # RN11: a remoção do projeto é feita por inativação,
+        # preservando o histórico de entregas e avaliações.
+        # O save() já impede inativar o último coordenador (RN03).
+        self.ativo = False
+        self.save(update_fields=["ativo"])
 
-        return super().delete(*args, **kwargs)
+    def delete(self, *args, **kwargs):
+        # RN11: participantes não são excluídos, apenas inativados.
+        raise ValidationError(
+            "Participantes não podem ser excluídos. "
+            "Use a inativação."
+        )
 
     def alterar_papel(self, novo_papel):
         if novo_papel not in PapelEquipe.values:
