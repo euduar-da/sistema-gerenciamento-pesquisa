@@ -115,6 +115,39 @@ class MembroEquipe(models.Model):
             and self.papel == PapelEquipe.COORDENADOR
         )
 
+    def _eh_ultimo_coordenador(self):
+        """True se este membro é o único coordenador ativo do projeto."""
+        return (
+            self.pk is not None
+            and self.projeto.membros.filter(
+                pk=self.pk,
+                papel=PapelEquipe.COORDENADOR,
+                ativo=True
+            ).exists()
+            and self.projeto.contar_coordenadores() <= 1
+        )
+
+    def save(self, *args, **kwargs):
+        # RN03: impede perder o último coordenador por rebaixamento
+        # ou desativação (ativo=False), mesmo fora do alterar_papel().
+        if self._eh_ultimo_coordenador() and not self.is_coordenador():
+            raise ValidationError(
+                "O projeto deve ter pelo menos um coordenador ativo."
+            )
+
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        # RN03: impede excluir o último coordenador.
+        # (Excluir o projeto inteiro continua permitido.)
+        if self._eh_ultimo_coordenador():
+            raise ValidationError(
+                "Não é possível remover o último coordenador "
+                "do projeto."
+            )
+
+        return super().delete(*args, **kwargs)
+
     def alterar_papel(self, novo_papel):
         if novo_papel not in PapelEquipe.values:
             raise ValidationError("Papel inválido.")

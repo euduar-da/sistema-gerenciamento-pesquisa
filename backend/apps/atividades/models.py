@@ -47,6 +47,24 @@ class Atividade(models.Model):
         related_name="atividades_responsavel"
     )
 
+    def clean(self):
+        super().clean()
+
+        if self.projeto_id and self.prazo:
+            projeto = self.projeto
+
+            if not (
+                projeto.data_inicio
+                <= self.prazo
+                <= projeto.data_prevista_termino
+            ):
+                raise ValidationError({
+                    "prazo":
+                        "O prazo deve estar dentro do período do "
+                        f"projeto ({projeto.data_inicio:%d/%m/%Y} "
+                        f"a {projeto.data_prevista_termino:%d/%m/%Y})."
+                })
+
     def is_atrasada(self):
         return (
             self.prazo < timezone.localdate()
