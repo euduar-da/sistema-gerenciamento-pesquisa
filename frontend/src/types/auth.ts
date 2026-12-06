@@ -4,10 +4,14 @@ export interface Usuario {
   email: string
 }
 
+
 export interface Cadastro {
   nome: string
   email: string
-  lattes: string
+  cpf: string
+  link_lattes: string
+  titulacao: string
+  instituicao_origem: string
   password1: string
   password2: string
 }
