@@ -16,7 +16,10 @@ urlpatterns = [
 
     path("api/usuarios/", include("apps.usuarios.urls")),
 
-    path("api/projetos/", include("apps.projetos.urls")),
+        path(
+        "api/projetos/<int:projeto_id>/atividades/",
+        include("apps.atividades.urls")
+    ),
 
     path("api/atividades/", include("apps.atividades.urls")),
 
