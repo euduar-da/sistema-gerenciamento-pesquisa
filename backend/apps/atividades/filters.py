@@ -2,17 +2,23 @@ import django_filters
 from django.db.models import Q
 from django.utils import timezone
 
-from .enums import StatusAtividade
+from .enums import Prioridade, StatusAtividade
 from .models import Atividade
 
 
 class AtividadeFilter(django_filters.FilterSet):
-    """RF10: filtros da consulta de atividades."""
+    """RF10: filtros da consulta de atividades de um projeto.
 
-    projeto = django_filters.NumberFilter(field_name="projeto_id")
+    GET /api/projetos/<id>/atividades/?status=&prioridade=&responsavel=
+        &prazo_de=&prazo_ate=&atrasada=
+    """
 
     status = django_filters.ChoiceFilter(
         choices=StatusAtividade.choices
+    )
+
+    prioridade = django_filters.ChoiceFilter(
+        choices=Prioridade.choices
     )
 
     # id do MembroEquipe responsável
@@ -37,8 +43,8 @@ class AtividadeFilter(django_filters.FilterSet):
     class Meta:
         model = Atividade
         fields = [
-            "projeto",
             "status",
+            "prioridade",
             "responsavel",
             "prazo_de",
             "prazo_ate",
