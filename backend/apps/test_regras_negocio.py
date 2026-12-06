@@ -2,6 +2,7 @@
 Rodar (na pasta backend, com o ambiente virtual ativo):  python manage.py test apps
 """
 from datetime import date, timedelta
+from itertools import count
 from django.test import TestCase
 from django.db import IntegrityError, transaction
 from django.db.models.deletion import ProtectedError
@@ -16,8 +17,10 @@ from apps.entregas.services import EntregaService
 from apps.entregas.models import Entrega, ItemEntrega, Avaliacao
 from apps.entregas.enums import Decisao, TipoItem
 
+_cpfs = count(1)
 def U(email, nome="X"):
-    return Usuario.objects.create_user(email, "senha123", nome=nome, link_lattes="https://lattes.cnpq.br/1")
+    cpf = str(next(_cpfs)).zfill(11)
+    return Usuario.objects.create_user(email, "senha123", nome=nome, cpf=cpf, link_lattes="https://lattes.cnpq.br/1")
 def P(titulo="P"):
     return Projeto.objects.create(titulo=titulo, resumo="r", objetivos="o", data_inicio=date(2026,1,1), data_prevista_termino=date(2026,12,31))
 def M(u, p, papel): return MembroEquipe.objects.create(usuario=u, projeto=p, papel=papel)
@@ -43,10 +46,18 @@ class Usuarios(Base):
     def test_RN10_email_unico_sem_diferenciar_maiusculas(self):
         with self.assertRaises(IntegrityError), transaction.atomic(): U("C@X.com")
     def test_RF01_lattes_obrigatorio(self):
-        u = Usuario(email="n@x.com", nome="n", link_lattes=""); u.set_password("x")
+        u = Usuario(email="n@x.com", nome="n", cpf="12345678901", link_lattes=""); u.set_password("x")
         with self.assertRaises(ValidationError): u.full_clean()
-    def test_RF01_cpf_titulacao_instituicao_opcionais(self):
-        u = Usuario(email="n@x.com", nome="n", link_lattes="https://l.br/1"); u.set_password("x"); u.full_clean()
+    def test_RN10_cpf_obrigatorio_e_unico(self):
+        u = Usuario(email="n@x.com", nome="n", link_lattes="https://l.br/1"); u.set_password("x")
+        with self.assertRaises(ValidationError): u.full_clean()
+        u.cpf = Usuario.objects.get(email="c@x.com").cpf
+        with self.assertRaises(ValidationError): u.full_clean()
+    def test_RN10_cpf_obrigatorio(self):
+        u = Usuario(email="n@x.com", nome="n", link_lattes="https://l.br/1"); u.set_password("x")
+        with self.assertRaises(ValidationError): u.full_clean()
+    def test_RF01_titulacao_e_instituicao_opcionais(self):
+        u = Usuario(email="n@x.com", nome="n", cpf="12345678901", link_lattes="https://l.br/1"); u.set_password("x"); u.full_clean()
 
 class Projetos(Base):
     def test_periodo_invalido(self):
