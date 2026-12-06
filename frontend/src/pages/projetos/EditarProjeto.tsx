@@ -194,8 +194,18 @@ function GestaoProjeto({ id, usuarioId }: { id: string; usuarioId: number }) {
       : <p role="status">Carregando projeto…</p>
   }
 
+  // RN01: só coordenadores gerenciam o projeto e a equipe.
+  const souCoordenador = projeto.meu_papel === 'COORDENADOR'
+  const bloqueado = ocupado || !souCoordenador
+
   return (
     <div className="gestao-projeto" aria-busy={ocupado}>
+      {!souCoordenador && (
+        <p className="erro" role="note">
+          Você é membro deste projeto. Somente coordenadores podem alterar
+          os dados, a equipe ou encerrar o projeto.
+        </p>
+      )}
       {erro && <p className="erro" role="alert">{erro}</p>}
     <div className={sucesso ? 'gestao-toast' : 'gestao-toast-inativo'}>
     <p role="status" aria-atomic="true">{sucesso}</p>
@@ -218,7 +228,7 @@ function GestaoProjeto({ id, usuarioId }: { id: string; usuarioId: number }) {
         </p>
 
         <form onSubmit={salvarDados}>
-          <fieldset disabled={ocupado}>
+          <fieldset disabled={bloqueado}>
             {campos.map(({ nome, rotulo, tipo }) => (
               <label className="campo" key={nome}>
                 {rotulo}
@@ -252,7 +262,7 @@ function GestaoProjeto({ id, usuarioId }: { id: string; usuarioId: number }) {
         <h2 id="titulo-equipe">Gerenciar equipe do projeto</h2>
 
         <form onSubmit={incluirMembro}>
-          <fieldset disabled={ocupado}>
+          <fieldset disabled={bloqueado}>
             <label className="campo">
               E-mail do usuário cadastrado
               <input type="email" name="email" required />
@@ -282,7 +292,7 @@ function GestaoProjeto({ id, usuarioId }: { id: string; usuarioId: number }) {
               </div>
 
               <form onSubmit={evento => salvarPapel(evento, membro)}>
-                <fieldset className="gestao-acoes" disabled={ocupado}>
+                <fieldset className="gestao-acoes" disabled={bloqueado}>
                   <select
                     key={membro.papel}
                     name="papel"
@@ -318,7 +328,7 @@ function GestaoProjeto({ id, usuarioId }: { id: string; usuarioId: number }) {
             <button
               className="gestao-botao"
               type="button"
-              disabled={ocupado}
+              disabled={bloqueado}
               onClick={encerrar}
             >
               Encerrar projeto
@@ -328,7 +338,7 @@ function GestaoProjeto({ id, usuarioId }: { id: string; usuarioId: number }) {
           <button
             className="gestao-botao gestao-perigo"
             type="button"
-            disabled={ocupado}
+            disabled={bloqueado}
             onClick={excluir}
           >
             Excluir projeto
