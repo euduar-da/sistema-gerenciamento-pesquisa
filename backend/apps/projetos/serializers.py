@@ -1,35 +1,101 @@
-from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
-from rest_framework.settings import api_settings
 
-from .models import Projeto
-from .services import ProjetoService
+from apps.usuarios.serializers import UsuarioSerializer
+
+from .enums import PapelEquipe
+from .models import MembroEquipe, Projeto
 
 
-class ProjetoCriacaoSerializer(serializers.ModelSerializer):
+def _texto(**opcoes):
+    return serializers.CharField(
+        error_messages={
+            "required": "Preencha este campo.",
+            "blank": "Preencha este campo.",
+        },
+        **opcoes
+    )
+
+
+def _data():
+    return serializers.DateField(
+        error_messages={
+            "required": "Preencha este campo.",
+            "null": "Preencha este campo.",
+            "invalid": "Informe uma data válida (AAAA-MM-DD).",
+        }
+    )
+
+
+def _papel(**opcoes):
+    return serializers.ChoiceField(
+        choices=PapelEquipe.choices,
+        error_messages={
+            "required": "Preencha este campo.",
+            "invalid_choice": "Papel inválido. Use COORDENADOR ou MEMBRO.",
+        },
+        **opcoes
+    )
+
+
+# ----------------------------------------------------------------------
+# Leitura
+# ----------------------------------------------------------------------
+
+class ProjetoSerializer(serializers.ModelSerializer):
+    percentual_progresso = serializers.SerializerMethodField()
+    meu_papel = serializers.SerializerMethodField()
 
     class Meta:
         model = Projeto
         fields = (
             "id",
-            *ProjetoService.CAMPOS_EDITAVEIS,
+            "titulo",
+            "resumo",
+            "objetivos",
+            "data_inicio",
+            "data_prevista_termino",
             "status",
+            "percentual_progresso",
+            "meu_papel",
         )
-        read_only_fields = ("id", "status")
+        read_only_fields = fields
 
-    def create(self, validated_data):
-        usuario = validated_data.pop("usuario")
+    def get_percentual_progresso(self, projeto) -> float:
+        # RN09: percentual de atividades concluídas.
+        return round(projeto.percentual_progresso, 1)
 
-        try:
-            return ProjetoService.criar_projeto(usuario, validated_data)
-        except DjangoValidationError as erro:
-            chave_geral = api_settings.NON_FIELD_ERRORS_KEY
+    def get_meu_papel(self, projeto) -> str | None:
+        # Papel do usuário logado neste projeto (None se não participa).
+        papeis = self.context.get("papeis", {})
+        return papeis.get(projeto.pk)
 
-            if hasattr(erro, "error_dict"):
-                erros = erro.message_dict
-                if "__all__" in erros:
-                    erros[chave_geral] = erros.pop("__all__")
-            else:
-                erros = {chave_geral: erro.messages}
 
-            raise serializers.ValidationError(erros) from erro
+class MembroSerializer(serializers.ModelSerializer):
+    usuario = UsuarioSerializer(read_only=True)
+
+    class Meta:
+        model = MembroEquipe
+        fields = ("id", "usuario", "papel", "ativo")
+        read_only_fields = fields
+
+
+# ----------------------------------------------------------------------
+# Entrada
+# ----------------------------------------------------------------------
+
+class ProjetoEntradaSerializer(serializers.Serializer):
+    # Não inclui "status": ele só muda por "encerrar".
+    titulo = _texto(max_length=255)
+    resumo = _texto()
+    objetivos = _texto()
+    data_inicio = _data()
+    data_prevista_termino = _data()
+
+
+class MembroEntradaSerializer(serializers.Serializer):
+    email = _texto()
+    papel = _papel(required=False, default=PapelEquipe.MEMBRO)
+
+
+class MembroPapelSerializer(serializers.Serializer):
+    papel = _papel()
