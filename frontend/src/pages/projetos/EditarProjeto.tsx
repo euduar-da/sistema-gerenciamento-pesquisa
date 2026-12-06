@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { AtividadesProjeto } from '../atividades/AtividadesProjeto'
 import {
   Link,
   Navigate,
@@ -312,8 +313,15 @@ function GestaoProjeto({ id, usuarioId }: { id: string; usuarioId: number }) {
           ))}
         </ul>
       </section>
-
-      <section className="cartao" aria-labelledby="titulo-acoes">
+          <AtividadesProjeto
+        projetoId={id}
+        equipe={equipe}
+        dataInicio={projeto.data_inicio}
+        dataTermino={projeto.data_prevista_termino}
+        bloqueado={ocupado}
+      />
+       <section className="cartao" aria-labelledby="titulo-acoes">
+          
         <h2 id="titulo-acoes">Encerramento e exclusão</h2>
 
         <div className="gestao-acoes">
