@@ -3,10 +3,22 @@ import api from './api'
 
 import type {
   DadosNovoProjeto,
+  MembroApi,
   MembroProjeto,
   PapelEquipe,
   ProjetoCriado,
 } from '../types/projeto'
+
+// O back devolve o usuário aninhado; a tela usa os campos "achatados".
+function paraMembro(membro: MembroApi): MembroProjeto {
+  return {
+    id: membro.id,
+    usuario_id: membro.usuario.id,
+    nome: membro.usuario.nome,
+    email: membro.usuario.email,
+    papel: membro.papel,
+  }
+}
 
 export async function criarProjeto(dados: DadosNovoProjeto) {
   const { data } = await api.post<ProjetoCriado>('projetos/', dados)
@@ -36,10 +48,10 @@ export async function excluirProjeto(id: string) {
 }
 
 export async function listarMembros(id: string, signal: AbortSignal) {
-  const { data } = await api.get<MembroProjeto[]>(`projetos/${id}/membros/`, {
+  const { data } = await api.get<MembroApi[]>(`projetos/${id}/membros/`, {
     signal,
   })
-  return data
+  return data.map(paraMembro)
 }
 
 export async function adicionarMembro(
@@ -47,11 +59,11 @@ export async function adicionarMembro(
   email: string,
   papel: PapelEquipe,
 ) {
-  const { data } = await api.post<MembroProjeto>(`projetos/${id}/membros/`, {
+  const { data } = await api.post<MembroApi>(`projetos/${id}/membros/`, {
     email,
     papel,
   })
-  return data
+  return paraMembro(data)
 }
 
 export async function alterarPapel(
@@ -59,11 +71,11 @@ export async function alterarPapel(
   membroId: number,
   papel: PapelEquipe,
 ) {
-  const { data } = await api.patch<MembroProjeto>(
+  const { data } = await api.patch<MembroApi>(
     `projetos/${id}/membros/${membroId}/`,
     { papel },
   )
-  return data
+  return paraMembro(data)
 }
 
 export async function removerMembro(id: string, membroId: number) {
@@ -74,8 +86,16 @@ export function mensagemErroProjeto(erro: unknown): string {
   if (isAxiosError(erro)) {
     const resposta = erro.response
 
+    // Formato padrão do back: {"mensagem": "..."}
+    const mensagem = (resposta?.data as { mensagem?: unknown } | undefined)
+      ?.mensagem
+
     if (resposta?.status === 404) {
       return 'O registro não existe ou sua conta não tem acesso a ele.'
+    }
+
+    if (resposta?.status === 403 && typeof mensagem === 'string') {
+      return mensagem
     }
 
     if (resposta?.status === 403 || resposta?.status === 401) {
