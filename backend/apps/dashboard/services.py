@@ -1,7 +1,9 @@
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count
 from django.utils import timezone
+from django.urls import reverse
 
+from apps.entregas.enums import TipoItem
 from apps.atividades.enums import StatusAtividade
 from apps.atividades.models import Atividade
 from apps.entregas.models import Entrega
@@ -63,14 +65,9 @@ class DashboardService:
     @staticmethod
     def historico_entregas(projeto):
         entregas = (
-            Entrega.objects
-            .filter(atividade__projeto=projeto)
-            .select_related(
-                "atividade",
-                "enviada_por__usuario",
-                "avaliacao"
-            )
-            .annotate(quantidade_itens=Count("itens"))
+            Entrega.objects.filter(atividade__projeto=projeto)
+            .select_related("atividade", "enviada_por__usuario", "avaliacao")
+            .prefetch_related("itens")
             .order_by("-data_hora_envio", "-pk")
         )
 
@@ -79,12 +76,26 @@ class DashboardService:
         for entrega in entregas:
             avaliacao = getattr(entrega, "avaliacao", None)
 
+            itens = [
+                {
+                    "id": item.pk,
+                    "nome": item.nome,
+                    "url": (
+                        reverse("dashboard-arquivo", kwargs={"item_id": item.pk})
+                        if item.tipo == TipoItem.ARQUIVO
+                        else item.endereco
+                    ),
+                }
+                for item in entrega.itens.all()
+            ]
+
             historico.append({
                 "id": entrega.pk,
                 "atividade": entrega.atividade.titulo,
                 "enviada_por": entrega.enviada_por.usuario.nome,
                 "data_hora_envio": entrega.data_hora_envio,
-                "quantidade_itens": entrega.quantidade_itens,
+                "quantidade_itens": len(itens),
+                "itens": itens,
                 "decisao": avaliacao.decisao if avaliacao else None,
                 "parecer": avaliacao.parecer if avaliacao else None,
             })
