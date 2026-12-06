@@ -6,12 +6,22 @@ export interface DadosNovoProjeto {
   data_prevista_termino: string
 }
 
+export type PapelEquipe = 'COORDENADOR' | 'MEMBRO'
+
 export interface ProjetoCriado extends DadosNovoProjeto {
   id: number
   status: 'ATIVO' | 'ENCERRADO'
+  percentual_progresso: number
+  meu_papel: PapelEquipe | null
 }
 
-export type PapelEquipe = 'COORDENADOR' | 'MEMBRO'
+// Formato que vem de /api/projetos/<id>/membros/
+export interface MembroApi {
+  id: number
+  usuario: { id: number; nome: string; email: string }
+  papel: PapelEquipe
+  ativo: boolean
+}
 
 export interface MembroProjeto {
   id: number
