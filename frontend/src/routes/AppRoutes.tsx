@@ -5,10 +5,12 @@ import { useAuth } from '../hooks/useAuth'
 import { Login } from '../pages/Login'
 import { Cadastro } from '../pages/Cadastro'
 import { MinhaConta } from '../pages/MinhaConta'
+import { NovoProjeto } from '../pages/projetos/NovoProjeto'
+import { Home } from '../pages/dashboard/Home'
 
 function AcessoPublico() {
   const { usuario } = useAuth()
-  return usuario ? <Navigate to="/conta" replace /> : <Outlet />
+  return usuario ? <Navigate to="/home" replace /> : <Outlet />
 }
 
 export function AppRoutes() {
@@ -20,6 +22,8 @@ export function AppRoutes() {
   }, [pathname])
   return (
     <Routes>
+      <Route path="/home" element={<Home />} />
+      <Route path="/projetos/novo" element={<NovoProjeto />} />
       <Route element={<LayoutAcesso />}>
         <Route element={<AcessoPublico />}>
           <Route path="entrar" element={<Login />} />

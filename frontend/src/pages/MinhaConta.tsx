@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LogOut } from 'lucide-react'
+import { Link, LogOut } from 'lucide-react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { mensagemDeErro } from '../services/auth'
@@ -35,6 +35,7 @@ export function MinhaConta() {
         <dt>E-mail</dt><dd>{usuario.email}</dd>
       </dl>
       {erro && <p role="alert" className="erro">{erro}</p>}
+      <Link className="primario" to="/projetos/novo">Novo projeto</Link>
       <button className="primario" onClick={encerrar} disabled={saindo}><LogOut size={18} />{saindo ? 'Saindo…' : 'Sair da conta'}</button>
     </>
   )
