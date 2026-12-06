@@ -67,8 +67,15 @@ function ProjetosHome() {
           ))}
         </div>
       </section>
+    {projeto?.pode_gerenciar && (
+    <div>
+        <Link className="gestao-botao" to={`/projetos/${projeto.id}/editar`}>
+        Gerenciar projeto
+        </Link>
+    </div>
+    )}
 
-      {projeto && <PainelProjeto key={projeto.id} projeto={projeto} />}
+    {projeto && <PainelProjeto key={projeto.id} projeto={projeto} />}
     </>
   )
 }

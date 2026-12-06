@@ -1,17 +1,16 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../../hooks/useAuth'
 import { criarProjeto, mensagemErroProjeto } from '../../services/projetos'
-import type { ProjetoCriado } from '../../types/projeto'
 
 import './NovoProjeto.css'
 
 export function NovoProjeto() {
   const { usuario, verificando, falhaDeConexao } = useAuth()
+  const navegar = useNavigate()
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
-  const [projeto, setProjeto] = useState<ProjetoCriado | null>(null)
 
   if (!verificando && !falhaDeConexao && !usuario) {
     return <Navigate to="/entrar" replace />
@@ -33,7 +32,10 @@ export function NovoProjeto() {
         data_prevista_termino: String(dados.get('data_prevista_termino') ?? ''),
       })
 
-      setProjeto(criado)
+      navegar(`/projetos/${criado.id}/editar`, {
+        replace: true,
+        state: { criado: true },
+      })
     } catch (erro) {
       setErro(mensagemErroProjeto(erro))
     } finally {
@@ -43,10 +45,13 @@ export function NovoProjeto() {
 
   return (
     <main className="novo-projeto">
-      <Link className="voltar" to="/home">← Página Home</Link>
+      <header className="projeto-cabecalho">
+        <Link className="voltar" to="/home">← Página Home</Link>
+        <h1>Cadastro de projetos</h1>
+    </header>
 
       <section className="cartao" aria-labelledby="titulo-novo-projeto">
-        <h1 id="titulo-novo-projeto">Novo projeto de pesquisa</h1>
+        <h1 id="titulo-novo-projeto">Dados do projeto</h1>
 
         {verificando && <p role="status">Consultando sua sessão…</p>}
 
@@ -56,14 +61,7 @@ export function NovoProjeto() {
           </p>
         )}
 
-        {projeto && (
-          <p className="sucesso" role="status">
-            Projeto <strong>{projeto.titulo}</strong> criado.
-            Você já é coordenador(a) deste projeto.
-          </p>
-        )}
-
-        {usuario && !projeto && (
+        {usuario && (
           <>
             <p className="subtitulo">
               Você será responsável pela coordenação do projeto criado.

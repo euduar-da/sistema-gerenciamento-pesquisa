@@ -4,6 +4,7 @@ export interface ProjetoHome {
   resumo: string
   status: string
   papel: string
+  pode_gerenciar: boolean
 }
 
 export const rotulosAtividade = {

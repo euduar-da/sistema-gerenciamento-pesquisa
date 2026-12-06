@@ -10,3 +10,13 @@ export interface ProjetoCriado extends DadosNovoProjeto {
   id: number
   status: 'ATIVO' | 'ENCERRADO'
 }
+
+export type PapelEquipe = 'COORDENADOR' | 'MEMBRO'
+
+export interface MembroProjeto {
+  id: number
+  usuario_id: number
+  nome: string
+  email: string
+  papel: PapelEquipe
+}

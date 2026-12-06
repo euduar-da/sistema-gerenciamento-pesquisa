@@ -7,6 +7,7 @@ import { Cadastro } from '../pages/Cadastro'
 import { MinhaConta } from '../pages/MinhaConta'
 import { NovoProjeto } from '../pages/projetos/NovoProjeto'
 import { Home } from '../pages/dashboard/Home'
+import { EditarProjeto } from '../pages/projetos/EditarProjeto'
 
 function AcessoPublico() {
   const { usuario } = useAuth()
@@ -24,6 +25,7 @@ export function AppRoutes() {
     <Routes>
       <Route path="/home" element={<Home />} />
       <Route path="/projetos/novo" element={<NovoProjeto />} />
+      <Route path="/projetos/:id/editar" element={<EditarProjeto />} />
       <Route element={<LayoutAcesso />}>
         <Route element={<AcessoPublico />}>
           <Route path="entrar" element={<Login />} />

@@ -41,6 +41,44 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 }
+.projeto-cabecalho {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.projeto-cabecalho .voltar {
+  justify-self: start;
+  margin: 0;
+}
+
+.projeto-cabecalho h1 {
+  margin: 0;
+  color: #182638;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 750;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.novo-projeto .projeto-secao-titulo {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .projeto-cabecalho {
+    grid-template-columns: 1fr;
+    gap: .75rem;
+  }
+
+  .projeto-cabecalho h1 {
+    text-align: left;
+  }
+}
 
 @media (max-width: 520px) {
   .novo-projeto-datas {

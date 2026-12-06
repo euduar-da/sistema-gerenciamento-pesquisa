@@ -1,21 +1,92 @@
 import { isAxiosError } from 'axios'
 import api from './api'
-import type { DadosNovoProjeto, ProjetoCriado } from '../types/projeto'
+
+import type {
+  DadosNovoProjeto,
+  MembroProjeto,
+  PapelEquipe,
+  ProjetoCriado,
+} from '../types/projeto'
 
 export async function criarProjeto(dados: DadosNovoProjeto) {
-  const resposta = await api.post<ProjetoCriado>('projetos/', dados)
-  return resposta.data
+  const { data } = await api.post<ProjetoCriado>('projetos/', dados)
+  return data
+}
+
+export async function obterProjeto(id: string, signal: AbortSignal) {
+  const { data } = await api.get<ProjetoCriado>(`projetos/${id}/`, { signal })
+  return data
+}
+
+export async function editarProjeto(id: string, dados: FormData) {
+  const { data } = await api.patch<ProjetoCriado>(
+    `projetos/${id}/`,
+    Object.fromEntries(dados),
+  )
+  return data
+}
+
+export async function encerrarProjeto(id: string) {
+  const { data } = await api.post<ProjetoCriado>(`projetos/${id}/encerrar/`)
+  return data
+}
+
+export async function excluirProjeto(id: string) {
+  await api.delete(`projetos/${id}/`)
+}
+
+export async function listarMembros(id: string, signal: AbortSignal) {
+  const { data } = await api.get<MembroProjeto[]>(`projetos/${id}/membros/`, {
+    signal,
+  })
+  return data
+}
+
+export async function adicionarMembro(
+  id: string,
+  email: string,
+  papel: PapelEquipe,
+) {
+  const { data } = await api.post<MembroProjeto>(`projetos/${id}/membros/`, {
+    email,
+    papel,
+  })
+  return data
+}
+
+export async function alterarPapel(
+  id: string,
+  membroId: number,
+  papel: PapelEquipe,
+) {
+  const { data } = await api.patch<MembroProjeto>(
+    `projetos/${id}/membros/${membroId}/`,
+    { papel },
+  )
+  return data
+}
+
+export async function removerMembro(id: string, membroId: number) {
+  await api.delete(`projetos/${id}/membros/${membroId}/`)
 }
 
 export function mensagemErroProjeto(erro: unknown): string {
   if (isAxiosError(erro)) {
     const resposta = erro.response
 
+    if (resposta?.status === 404) {
+      return 'O registro não existe ou sua conta não tem acesso a ele.'
+    }
+
     if (resposta?.status === 403 || resposta?.status === 401) {
       return 'Atualize a página para verificar sua sessão e tente novamente.'
     }
 
-    if (resposta?.status === 400 && resposta.data && typeof resposta.data === 'object') {
+    if (
+      resposta?.status === 400 &&
+      resposta.data &&
+      typeof resposta.data === 'object'
+    ) {
       const mensagens = Object.values(resposta.data)
         .flat()
         .filter((valor): valor is string => typeof valor === 'string')
@@ -24,5 +95,5 @@ export function mensagemErroProjeto(erro: unknown): string {
     }
   }
 
-  return 'Não foi possível criar o projeto. Confira a conexão e tente novamente.'
+  return 'Não foi possível concluir a operação. Confira a conexão e tente novamente.'
 }
