@@ -62,3 +62,87 @@
   gap: 8px;
 }
 
+
+/* RF08: formulário e lista de entregas */
+.entrega-anexos {
+  margin: 16px 0;
+}
+
+.entrega-anexos h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.entrega-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.entrega-lista-anexos,
+.entrega-itens,
+.entrega-historico {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.entrega-lista-anexos li,
+.entrega-itens li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.entrega-lista-anexos button,
+.entrega-link button {
+  display: inline-flex;
+  padding: 4px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.entrega-link {
+  display: grid;
+  grid-template-columns: 1fr 2fr auto;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.entrega-link input {
+  min-width: 0;
+}
+
+.entrega-historico > li {
+  padding: 12px 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.entrega-historico > li:first-child {
+  border-top: none;
+}
+
+.entrega-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.entrega-avaliacao {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-left: 3px solid currentColor;
+}
+
+@media (max-width: 600px) {
+  .entrega-link {
+    grid-template-columns: 1fr auto;
+  }
+
+  .entrega-link input:first-child {
+    grid-column: 1 / -1;
+  }
+}
