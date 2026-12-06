@@ -1,0 +1,33 @@
+import { useEffect } from 'react'
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { LayoutAcesso } from '../components/LayoutAcesso'
+import { useAuth } from '../hooks/useAuth'
+import { Login } from '../pages/Login'
+import { Cadastro } from '../pages/Cadastro'
+import { MinhaConta } from '../pages/MinhaConta'
+
+function AcessoPublico() {
+  const { usuario } = useAuth()
+  return usuario ? <Navigate to="/conta" replace /> : <Outlet />
+}
+
+export function AppRoutes() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    const titulo = pathname === '/conta' ? 'Minha conta' : pathname === '/cadastro' ? 'Criar conta' : 'Entrar'
+    document.title = titulo + ' | Projeto em Curso'
+    window.scrollTo(0, 0)
+  }, [pathname])
+  return (
+    <Routes>
+      <Route element={<LayoutAcesso />}>
+        <Route element={<AcessoPublico />}>
+          <Route path="entrar" element={<Login />} />
+          <Route path="cadastro" element={<Cadastro />} />
+        </Route>
+        <Route path="conta" element={<MinhaConta />} />
+        <Route path="*" element={<Navigate to="/entrar" replace />} />
+      </Route>
+    </Routes>
+  )
+}
