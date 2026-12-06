@@ -1,21 +1,14 @@
 from rest_framework import serializers
 
-from apps.projetos.permissions import pode_cadastrar_projeto
 
 from .models import Usuario
 
 
 
 class UsuarioSerializer(serializers.ModelSerializer):
-    pode_cadastrar_projeto = serializers.SerializerMethodField()
-
-    def get_pode_cadastrar_projeto(self, usuario) -> bool:
-        return pode_cadastrar_projeto(usuario)
-
     class Meta:
         model = Usuario
-        fields = ("id", "nome", "email", "pode_cadastrar_projeto")
-        read_only_fields = fields
+        fields = ("id", "nome", "email")
 
 class PerfilSerializer(serializers.ModelSerializer):
     cpf = serializers.CharField(required=False)
