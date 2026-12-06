@@ -50,12 +50,12 @@ export async function encerrarProjeto(id: string) {
 export async function excluirProjeto(id: string) {
   await api.delete(`projetos/${id}/`)
 }
-
 export async function listarMembros(id: string, signal: AbortSignal) {
-  const { data } = await api.get<MembroProjeto[]>(`projetos/${id}/membros/`, {
-    signal,
-  })
-  return data
+  const { data } = await api.get<MembroRespostaApi[]>(
+    `projetos/${id}/membros/`,
+    { signal },
+  )
+  return data.map(normalizarMembro)
 }
 
 export async function adicionarMembro(
@@ -63,11 +63,11 @@ export async function adicionarMembro(
   email: string,
   papel: PapelEquipe,
 ) {
-  const { data } = await api.post<MembroProjeto>(`projetos/${id}/membros/`, {
-    email,
-    papel,
-  })
-  return data
+  const { data } = await api.post<MembroRespostaApi>(
+    `projetos/${id}/membros/`,
+    { email, papel },
+  )
+  return normalizarMembro(data)
 }
 
 export async function alterarPapel(
@@ -75,11 +75,11 @@ export async function alterarPapel(
   membroId: number,
   papel: PapelEquipe,
 ) {
-  const { data } = await api.patch<MembroProjeto>(
+  const { data } = await api.patch<MembroRespostaApi>(
     `projetos/${id}/membros/${membroId}/`,
     { papel },
   )
-  return data
+  return normalizarMembro(data)
 }
 
 export async function removerMembro(id: string, membroId: number) {
