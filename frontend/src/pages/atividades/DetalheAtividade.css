@@ -1,0 +1,64 @@
+.atividade-detalhe-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.atividade-detalhe-cabecalho h2 {
+  margin: 0;
+}
+
+.atividade-situacao {
+  padding: 4px 12px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.atividade-alerta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fdecea;
+  color: #8a1c12;
+  font-weight: 600;
+}
+
+.atividade-dados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.atividade-dados div {
+  margin: 0;
+}
+
+.atividade-dados dt {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.atividade-dados dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+.atividade-texto {
+  white-space: pre-wrap;
+  margin-top: 4px;
+}
+
+.atividade-iniciar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+

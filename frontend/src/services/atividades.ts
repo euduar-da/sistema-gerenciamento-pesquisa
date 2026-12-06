@@ -12,6 +12,18 @@ export async function listarAtividades(projetoId: string, signal: AbortSignal) {
   return data
 }
 
+export async function obterAtividade(
+  projetoId: string,
+  atividadeId: number,
+  signal: AbortSignal,
+) {
+  const { data } = await api.get<Atividade>(
+    `${caminhoAtividades(projetoId)}${atividadeId}/`,
+    { signal },
+  )
+  return data
+}
+
 export async function criarAtividade(projetoId: string, dados: DadosAtividade) {
   const { data } = await api.post<Atividade>(caminhoAtividades(projetoId), dados)
   return data
@@ -31,4 +43,17 @@ export async function editarAtividade(
 
 export async function excluirAtividade(projetoId: string, atividadeId: number) {
   await api.delete(`${caminhoAtividades(projetoId)}${atividadeId}/`)
+}
+
+// RF07: o responsável inicia a atividade (Pendente → Em andamento).
+export async function atualizarStatusAtividade(
+  projetoId: string,
+  atividadeId: number,
+  status: 'EM_ANDAMENTO',
+) {
+  const { data } = await api.patch<Atividade>(
+    `${caminhoAtividades(projetoId)}${atividadeId}/status/`,
+    { status },
+  )
+  return data
 }

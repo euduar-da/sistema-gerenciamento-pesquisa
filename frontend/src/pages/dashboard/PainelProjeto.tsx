@@ -1,5 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Play } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { obterPainelProjeto } from '../../services/dashboard'
+import { atualizarStatusAtividade } from '../../services/atividades'
+import { mensagemErroProjeto } from '../../services/projetos'
 import {
   rotulosAtividade,
   type LinhaAtividade,
@@ -23,9 +27,13 @@ const situacoesEntrega: Record<string, string> = {
 function ListaAtividades({
   titulo,
   dados,
+  projetoId,
+  acao,
 }: {
   titulo: string
   dados: LinhaAtividade[]
+  projetoId: number
+  acao?: (atividade: LinhaAtividade) => ReactNode
 }) {
   return (
     <div className="home-card">
@@ -35,11 +43,16 @@ function ListaAtividades({
       <ul className="home-registros">
         {dados.map(atividade => (
           <li key={atividade.id}>
-            <strong>{atividade.titulo}</strong>
+            <strong>
+              <Link to={`/projetos/${projetoId}/atividades/${atividade.id}`}>
+                {atividade.titulo}
+              </Link>
+            </strong>
             <span>
               {rotulosAtividade[atividade.status]} · Prazo{' '}
               {dataBR.format(new Date(atividade.prazo))}
             </span>
+            {acao?.(atividade)}
           </li>
         ))}
       </ul>
@@ -50,6 +63,10 @@ function ListaAtividades({
 export function PainelProjeto({ projeto }: { projeto: ProjetoHome }) {
   const [dados, setDados] = useState<PainelDados | null>(null)
   const [erro, setErro] = useState(false)
+  const [versao, setVersao] = useState(0)
+  const [iniciando, setIniciando] = useState<number | null>(null)
+  const [erroAcao, setErroAcao] = useState('')
+  const [sucessoAcao, setSucessoAcao] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -63,7 +80,40 @@ export function PainelProjeto({ projeto }: { projeto: ProjetoHome }) {
       })
 
     return () => controller.abort()
-  }, [projeto.id])
+  }, [projeto.id, versao])
+
+  // RF07: o responsável inicia a atividade (Pendente → Em andamento).
+  async function iniciar(atividade: LinhaAtividade) {
+    setIniciando(atividade.id)
+    setErroAcao('')
+    setSucessoAcao('')
+
+    try {
+      await atualizarStatusAtividade(String(projeto.id), atividade.id, 'EM_ANDAMENTO')
+      setSucessoAcao(`Atividade "${atividade.titulo}" iniciada.`)
+      setVersao(atual => atual + 1)
+    } catch (falha) {
+      setErroAcao(mensagemErroProjeto(falha))
+    } finally {
+      setIniciando(null)
+    }
+  }
+
+  function botaoIniciar(atividade: LinhaAtividade) {
+    if (atividade.status !== 'PENDENTE') return null
+
+    return (
+      <button
+        type="button"
+        className="home-acao"
+        disabled={iniciando !== null}
+        onClick={() => void iniciar(atividade)}
+      >
+        <Play size={15} aria-hidden="true" />
+        {iniciando === atividade.id ? 'Iniciando…' : 'Iniciar'}
+      </button>
+    )
+  }
 
   return (
     <section className="home-painel" aria-labelledby="titulo-painel">
@@ -77,6 +127,9 @@ export function PainelProjeto({ projeto }: { projeto: ProjetoHome }) {
           Não foi possível carregar o painel. Atualize a página para tentar novamente.
         </p>
       )}
+
+      {erroAcao && <p className="erro" role="alert">{erroAcao}</p>}
+      {sucessoAcao && <p className="sucesso" role="status">{sucessoAcao}</p>}
 
       {!dados && !erro && <p role="status">Carregando painel…</p>}
 
@@ -105,8 +158,17 @@ export function PainelProjeto({ projeto }: { projeto: ProjetoHome }) {
           </div>
 
           <div className="home-duas-colunas">
-            <ListaAtividades titulo="Minhas pendências" dados={dados.minhas_pendencias} />
-            <ListaAtividades titulo="Atividades atrasadas" dados={dados.atividades_atrasadas} />
+            <ListaAtividades
+              titulo="Minhas pendências"
+              dados={dados.minhas_pendencias}
+              projetoId={projeto.id}
+              acao={botaoIniciar}
+            />
+            <ListaAtividades
+              titulo="Atividades atrasadas"
+              dados={dados.atividades_atrasadas}
+              projetoId={projeto.id}
+            />
           </div>
 
           <div className="home-card">
