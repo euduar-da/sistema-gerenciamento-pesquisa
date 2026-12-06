@@ -8,6 +8,22 @@ import type {
   ProjetoCriado,
 } from '../types/projeto'
 
+interface MembroRespostaApi {
+  id: number
+  usuario: { id: number; nome: string; email: string }
+  papel: PapelEquipe
+}
+
+function normalizarMembro(membro: MembroRespostaApi): MembroProjeto {
+  return {
+    id: membro.id,
+    usuario_id: membro.usuario.id,
+    nome: membro.usuario.nome,
+    email: membro.usuario.email,
+    papel: membro.papel,
+  }
+}
+
 export async function criarProjeto(dados: DadosNovoProjeto) {
   const { data } = await api.post<ProjetoCriado>('projetos/', dados)
   return data

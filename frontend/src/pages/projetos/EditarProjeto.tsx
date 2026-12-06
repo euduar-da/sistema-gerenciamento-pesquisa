@@ -193,6 +193,9 @@ function GestaoProjeto({ id, usuarioId }: { id: string; usuarioId: number }) {
       ? <p className="erro" role="alert">{erro}</p>
       : <p role="status">Carregando projeto…</p>
   }
+  if (projeto.meu_papel !== 'COORDENADOR') {
+    return <p role="alert">A edição está disponível para coordenadores do projeto.</p>
+  }
 
   return (
     <div className="gestao-projeto" aria-busy={ocupado}>

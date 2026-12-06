@@ -9,6 +9,7 @@ export interface DadosNovoProjeto {
 export interface ProjetoCriado extends DadosNovoProjeto {
   id: number
   status: 'ATIVO' | 'ENCERRADO'
+  meu_papel: PapelEquipe | null
 }
 
 export type PapelEquipe = 'COORDENADOR' | 'MEMBRO'

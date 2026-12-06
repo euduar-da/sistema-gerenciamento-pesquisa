@@ -31,6 +31,7 @@ class HomeView(APIView):
                 "resumo": membro.projeto.resumo,
                 "status": membro.projeto.get_status_display(),
                 "papel": membro.get_papel_display(),
+                "pode_gerenciar": membro.is_coordenador(),
             }
             for membro in participacoes
         ])
