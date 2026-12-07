@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { obterPainelProjeto } from '../../services/dashboard'
 import { atualizarStatusAtividade } from '../../services/atividades'
 import { mensagemErroProjeto } from '../../services/projetos'
+import { ConsultaAtividades } from '../atividades/ConsultaAtividades'
 import {
   rotulosAtividade,
   type LinhaAtividade,
@@ -170,6 +171,9 @@ export function PainelProjeto({ projeto }: { projeto: ProjetoHome }) {
               projetoId={projeto.id}
             />
           </div>
+
+          {/* RF10: todas as atividades do projeto, com filtros. */}
+          <ConsultaAtividades projetoId={projeto.id} versao={versao} />
 
           <div className="home-card">
             <h3>Histórico de entregas</h3>

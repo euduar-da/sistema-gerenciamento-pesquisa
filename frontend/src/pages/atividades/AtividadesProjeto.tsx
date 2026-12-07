@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ClipboardList, Plus } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import {
   criarAtividade,
   editarAtividade,
@@ -340,7 +341,11 @@ export function AtividadesProjeto({
           {atividades.map(atividade => (
             <li key={atividade.id}>
               <div className="gestao-identidade">
-                <strong>{atividade.titulo}</strong>
+                <strong>
+                  <Link to={`/projetos/${projetoId}/atividades/${atividade.id}`}>
+                    {atividade.titulo}
+                  </Link>
+                </strong>
                 <span>Prazo: {formatoPrazo.format(new Date(atividade.prazo))}</span>
                 <span>
                   Prioridade {prioridadesAtividade[atividade.prioridade]} · {atividade.status_display}

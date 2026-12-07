@@ -5,8 +5,29 @@ function caminhoAtividades(projetoId: string) {
   return `projetos/${projetoId}/atividades/`
 }
 
-export async function listarAtividades(projetoId: string, signal: AbortSignal) {
+// RF10: filtros aceitos pela API (vazios são ignorados).
+export interface FiltrosAtividade {
+  status?: string
+  prioridade?: string
+  responsavel?: string
+  prazo_de?: string
+  prazo_ate?: string
+  atrasada?: boolean
+}
+
+export async function listarAtividades(
+  projetoId: string,
+  signal: AbortSignal,
+  filtros: FiltrosAtividade = {},
+) {
+  const params = Object.fromEntries(
+    Object.entries(filtros).filter(
+      ([, valor]) => valor !== undefined && valor !== '' && valor !== false,
+    ),
+  )
+
   const { data } = await api.get<Atividade[]>(caminhoAtividades(projetoId), {
+    params,
     signal,
   })
   return data
