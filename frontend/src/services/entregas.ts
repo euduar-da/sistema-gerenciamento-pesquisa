@@ -39,3 +39,16 @@ export function mensagemErroEntrega(erro: unknown): string {
 
   return mensagemErroProjeto(erro)
 }
+
+// RF09: o coordenador aprova ou solicita ajustes (parecer obrigatório nos ajustes).
+export async function avaliarEntrega(
+  entregaId: number,
+  decisao: 'APROVADA' | 'AJUSTES_SOLICITADOS',
+  parecer: string,
+) {
+  const { data } = await api.post<Entrega>(`entregas/${entregaId}/avaliar/`, {
+    decisao,
+    parecer,
+  })
+  return data
+}

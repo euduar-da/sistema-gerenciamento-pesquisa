@@ -146,3 +146,24 @@
     grid-column: 1 / -1;
   }
 }
+
+/* RF09: avaliação da entrega */
+.avaliacao-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: none;
+}
+
+.avaliacao-opcoes label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.avaliacao-entrega-resumo {
+  margin: 0 0 12px;
+}

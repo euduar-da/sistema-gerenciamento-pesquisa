@@ -5,7 +5,16 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from 'react'
-import { AlertTriangle, Link2, Paperclip, Play, Send, X } from 'lucide-react'
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Link2,
+  Paperclip,
+  Play,
+  RotateCcw,
+  Send,
+  X,
+} from 'lucide-react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 
 import { useAuth } from '../../hooks/useAuth'
@@ -14,6 +23,7 @@ import {
   obterAtividade,
 } from '../../services/atividades'
 import {
+  avaliarEntrega,
   listarEntregas,
   mensagemErroEntrega,
   submeterEntrega,
@@ -211,6 +221,130 @@ function FormularioEntrega({
 }
 
 // ---------------------------------------------------------------------------
+// RF09: avaliação da entrega (coordenador, atividade em revisão)
+// ---------------------------------------------------------------------------
+
+type DecisaoAvaliacao = 'APROVADA' | 'AJUSTES_SOLICITADOS'
+
+function FormularioAvaliacao({
+  entrega,
+  ocupado,
+  onAvaliar,
+}: {
+  entrega: Entrega
+  ocupado: boolean
+  onAvaliar: (decisao: DecisaoAvaliacao, parecer: string) => Promise<boolean>
+}) {
+  const [decisao, setDecisao] = useState<DecisaoAvaliacao | ''>('')
+  const [parecer, setParecer] = useState('')
+  const [aviso, setAviso] = useState('')
+
+  async function avaliar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+
+    if (!decisao) {
+      setAviso('Escolha aprovar ou solicitar ajustes.')
+      return
+    }
+
+    // RN07: pedir ajustes exige parecer.
+    if (decisao === 'AJUSTES_SOLICITADOS' && !parecer.trim()) {
+      setAviso('Explique no parecer o que precisa ser ajustado.')
+      return
+    }
+
+    const confirmacao = decisao === 'APROVADA'
+      ? 'Aprovar esta entrega e concluir a atividade?'
+      : 'Solicitar ajustes e devolver a atividade ao responsável?'
+
+    if (!window.confirm(confirmacao)) return
+
+    const avaliado = await onAvaliar(decisao, parecer.trim())
+
+    if (avaliado) {
+      setDecisao('')
+      setParecer('')
+    }
+  }
+
+  return (
+    <section className="cartao" aria-labelledby="titulo-avaliar-entrega">
+      <h2 id="titulo-avaliar-entrega">Avaliar entrega</h2>
+
+      <p className="avaliacao-entrega-resumo">
+        Entrega de <strong>{entrega.enviada_por}</strong> em{' '}
+        {formatoDataHora.format(new Date(entrega.data_hora_envio))}. Confira a
+        descrição, os arquivos e os links na seção “Entregas” e compare com o
+        critério de aceitação.
+      </p>
+
+      <form onSubmit={avaliar}>
+        <fieldset disabled={ocupado}>
+          <fieldset className="avaliacao-opcoes">
+            <legend className="campo">Decisão</legend>
+
+            <label>
+              <input
+                type="radio"
+                name="decisao"
+                value="APROVADA"
+                checked={decisao === 'APROVADA'}
+                onChange={() => {
+                  setDecisao('APROVADA')
+                  setAviso('')
+                }}
+              />
+              <CheckCircle2 size={17} aria-hidden="true" />
+              Aprovar
+            </label>
+
+            <label>
+              <input
+                type="radio"
+                name="decisao"
+                value="AJUSTES_SOLICITADOS"
+                checked={decisao === 'AJUSTES_SOLICITADOS'}
+                onChange={() => {
+                  setDecisao('AJUSTES_SOLICITADOS')
+                  setAviso('')
+                }}
+              />
+              <RotateCcw size={17} aria-hidden="true" />
+              Solicitar ajustes
+            </label>
+          </fieldset>
+
+          <label className="campo">
+            Parecer
+            {decisao === 'AJUSTES_SOLICITADOS'
+              ? ' (obrigatório: explique o que deve ser corrigido)'
+              : ' (opcional)'}
+            <textarea
+              rows={4}
+              value={parecer}
+              onChange={evento => {
+                setParecer(evento.target.value)
+                setAviso('')
+              }}
+              required={decisao === 'AJUSTES_SOLICITADOS'}
+            />
+          </label>
+
+          {aviso && <p className="erro" role="alert">{aviso}</p>}
+
+          <div className="gestao-acoes">
+            <button className="primario entrega-botao" type="submit">
+              <Send size={16} aria-hidden="true" />
+              {ocupado ? 'Registrando…' : 'Registrar avaliação'}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+  )
+}
+
+// ---------------------------------------------------------------------------
 // Entregas da atividade (base para o RF09)
 // ---------------------------------------------------------------------------
 
@@ -346,6 +480,29 @@ function ConteudoAtividade({
     }
   }
 
+  // RF09: o coordenador avalia a entrega mais recente.
+  async function registrarAvaliacao(entregaId: number, decisao: DecisaoAvaliacao, parecer: string) {
+    setOcupado(true)
+    setErro('')
+    setSucesso('')
+
+    try {
+      await avaliarEntrega(entregaId, decisao, parecer)
+      setSucesso(
+        decisao === 'APROVADA'
+          ? 'Entrega aprovada. A atividade foi concluída.'
+          : 'Ajustes solicitados. A atividade voltou para o responsável.',
+      )
+      setVersao(atual => atual + 1)
+      return true
+    } catch (falha) {
+      setErro(mensagemErroEntrega(falha))
+      return false
+    } finally {
+      setOcupado(false)
+    }
+  }
+
   if (!atividade) {
     return erro
       ? <p className="erro" role="alert">{erro}</p>
@@ -357,6 +514,15 @@ function ConteudoAtividade({
   const podeEntregar = atividade.sou_responsavel && atividade.status === 'EM_ANDAMENTO'
   const aguardandoAvaliacao =
     atividade.sou_responsavel && atividade.status === 'EM_REVISAO'
+
+  // A lista vem da mais recente para a mais antiga.
+  const entregaParaAvaliar =
+    atividade.sou_coordenador &&
+    atividade.status === 'EM_REVISAO' &&
+    entregas?.[0] &&
+    !entregas[0].avaliacao
+      ? entregas[0]
+      : null
 
   return (
     <div className="gestao-projeto" aria-busy={ocupado}>
@@ -435,9 +601,18 @@ function ConteudoAtividade({
         <FormularioEntrega ocupado={ocupado} onEnviar={enviarEntrega} />
       )}
 
-      {entregas && <ListaEntregas entregas={entregas} />}
+      {entregaParaAvaliar && (
+        <FormularioAvaliacao
+          key={entregaParaAvaliar.id}
+          entrega={entregaParaAvaliar}
+          ocupado={ocupado}
+          onAvaliar={(decisao, parecer) =>
+            registrarAvaliacao(entregaParaAvaliar.id, decisao, parecer)
+          }
+        />
+      )}
 
-      {/* RF09 (avaliar entrega) entra aqui. */}
+      {entregas && <ListaEntregas entregas={entregas} />}
     </div>
   )
 }
