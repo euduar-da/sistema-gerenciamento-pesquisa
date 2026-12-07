@@ -4,10 +4,20 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Campo } from '../components/Campo'
 import { cadastrar, mensagemDeErro } from '../services/auth'
 
+function formatarCpf(valor: string) {
+  return valor
+    .replace(/\D/g, '')
+    .slice(0, 11)
+    .replace(/^(\d{3})(\d)/, '$1.$2')
+    .replace(/^(\d{3}\.\d{3})(\d)/, '$1.$2')
+    .replace(/^(\d{3}\.\d{3}\.\d{3})(\d)/, '$1-$2')
+}
+
 export function Cadastro() {
   const navegar = useNavigate()
   const [erro, setErro] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const [cpfFormatado, setCpfFormatado] = useState('')
 
   async function enviar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -52,8 +62,7 @@ export function Cadastro() {
       <form onSubmit={enviar}>
         <Campo rotulo="Nome" icone={UserRound} name="nome" autoComplete="name" maxLength={150} required />
         <Campo rotulo="E-mail" icone={Mail} name="email" type="email" autoComplete="email" required />
-        <Campo rotulo="CPF" icone={IdCard} name="cpf" inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" maxLength={14} required />
-        <Campo rotulo="Link do currículo Lattes" icone={Link2} name="link_lattes" type="url" placeholder="https://lattes.cnpq.br/…" required />
+        <Campo rotulo="CPF" icone={IdCard} name="cpf" inputMode="numeric" autoComplete="off" placeholder="000.000.000-00" value={cpfFormatado} onChange={evento => setCpfFormatado(formatarCpf(evento.target.value))}required/>        <Campo rotulo="Link do currículo Lattes" icone={Link2} name="link_lattes" type="url" placeholder="https://lattes.cnpq.br/…" required />
         <Campo rotulo="Titulação (opcional)" icone={GraduationCap} name="titulacao" maxLength={100} />
         <Campo rotulo="Instituição de origem (opcional)" icone={Building2} name="instituicao_origem" maxLength={200} />
         <Campo rotulo="Senha" icone={LockKeyhole} name="password1" type="password" autoComplete="new-password" required />
