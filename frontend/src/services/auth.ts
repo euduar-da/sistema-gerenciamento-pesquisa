@@ -1,7 +1,6 @@
 import axios from 'axios'
 import api from './api'
-import type { Cadastro, Sessao, Usuario } from '../types/auth'
-
+import type { Cadastro, DadosPerfil, PerfilUsuario, Sessao, Usuario} from '../types/auth'
 const config = { timeout: 10000 }
 
 export async function obterSessao(): Promise<Usuario | null> {
@@ -27,6 +26,24 @@ export function cadastrar(dados: Cadastro) {
 
 export function sair() {
   return enviar<void>('sair')
+}
+
+export async function obterPerfil(signal: AbortSignal) {
+  const { data } = await api.get<PerfilUsuario>('usuarios/perfil/', {
+    ...config,
+    signal,
+  })
+  return data
+}
+
+export async function salvarPerfil(dados: DadosPerfil) {
+  await obterSessao()
+  const { data } = await api.patch<PerfilUsuario>(
+    'usuarios/perfil/',
+    dados,
+    config,
+  )
+  return data
 }
 
 export function mensagemDeErro(erro: unknown): string {

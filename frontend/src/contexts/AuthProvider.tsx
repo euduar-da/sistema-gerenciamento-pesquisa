@@ -26,9 +26,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await auth.sair()
     setUsuario(null)
   }
+  function atualizarUsuario({ id, nome, email }: Usuario) {
+  setUsuario(atual => atual?.id === id ? { id, nome, email } : atual)
+}
 
   return (
-    <AuthContext.Provider value={{ usuario, verificando, falhaDeConexao, entrar, sair }}>
+    <AuthContext.Provider value={{ usuario, verificando, falhaDeConexao, entrar, sair, atualizarUsuario }}>
       {children}
     </AuthContext.Provider>
   )

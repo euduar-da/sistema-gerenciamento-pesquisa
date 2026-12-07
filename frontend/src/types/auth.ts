@@ -19,3 +19,12 @@ export interface Cadastro {
 export interface Sessao {
   usuario: Usuario | null
 }
+
+export interface PerfilUsuario extends Usuario {
+  cpf: string
+  link_lattes: string
+  titulacao: string
+  instituicao_origem: string
+}
+
+export type DadosPerfil = Omit<PerfilUsuario, 'id' | 'email'>

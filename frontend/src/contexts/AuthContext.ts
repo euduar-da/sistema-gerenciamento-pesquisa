@@ -7,6 +7,7 @@ export interface Autenticacao {
   falhaDeConexao: boolean
   entrar: (email: string, senha: string) => Promise<void>
   sair: () => Promise<void>
+  atualizarUsuario: (usuario: Usuario) => void
 }
 
 export const AuthContext = createContext<Autenticacao | null>(null)

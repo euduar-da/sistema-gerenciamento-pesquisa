@@ -36,10 +36,6 @@ export function Login() {
         {erro && <p role="alert" className="erro">{erro}</p>}
         <button className="primario" disabled={verificando || enviando}><LogIn size={19} />{enviando ? 'Entrando…' : 'Entrar'}</button>
       </form>
-      <details className="ajuda">
-        <summary><KeyRound size={17} />Esqueci minha senha</summary>
-        <p>Peça à pessoa que administra o Pesquisa em Curso para redefinir a senha do seu e-mail cadastrado.</p>
-      </details>
       <Link to="/cadastro" className="primeiro"><span>Primeiro acesso? <strong>Crie sua conta</strong></span><ChevronRight size={18} /></Link>
     </>
   )
